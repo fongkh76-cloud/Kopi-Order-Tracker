@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Office Kopi Order Tracker</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f5f5f4;
+      --bg-info: #e6f1fb;
+      --text-primary: #1a1a18;
+      --text-secondary: #5f5e5a;
+      --text-info: #185fa5;
+      --text-danger: #a32d2d;
+      --border: rgba(0,0,0,0.15);
+      --border-danger: rgba(163,45,45,0.35);
+      --radius-md: 8px;
+      --radius-lg: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-primary: #1e1e1c;
+        --bg-secondary: #2a2a28;
+        --bg-info: #0c447c;
+        --text-primary: #f0ede8;
+        --text-secondary: #b4b2a9;
+        --text-info: #85b7eb;
+        --text-danger: #f09595;
+        --border: rgba(255,255,255,0.15);
+        --border-danger: rgba(240,149,149,0.35);
+      }
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 1.5rem 1rem;
+    }
+
+    .app-header {
+      max-width: 600px;
+      margin: 0 auto 1.25rem;
+    }
+
+    .app-header h1 {
+      font-size: 20px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .app-header p {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    .app { max-width: 600px; margin: 0 auto; }
+
+    .card {
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1.25rem;
+      margin-bottom: 1rem;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 12px;
+    }
+
+    label { font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 4px; }
+
+    input[type="text"], select {
+      width: 100%;
+      padding: 8px 10px;
+      font-size: 14px;
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      outline: none;
+      appearance: auto;
+    }
+
+    input[type="text"]:focus, select:focus {
+      box-shadow: 0 0 0 2px rgba(24,95,165,0.25);
+      border-color: var(--text-info);
+    }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+    .form-row.three { grid-template-columns: 1fr 1fr 1fr; }
+    .form-group { margin-bottom: 10px; }
+
+    .add-btn {
+      width: 100%;
+      padding: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    .add-btn:hover { background: var(--bg-secondary); }
+    .add-btn:active { transform: scale(0.98); }
+
+    .queue-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+
+    .queue-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: var(--bg-secondary);
+      border-radius: var(--radius-md);
+    }
+
+    .queue-item .item-name { font-size: 14px; font-weight: 500; }
+    .queue-item .item-drink { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+
+    .remove-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 16px;
+      color: var(--text-secondary);
+      padding: 0 4px;
+      line-height: 1;
+    }
+
+    .remove-btn:hover { color: var(--text-primary); }
+
+    .empty-msg {
+      font-size: 13px;
+      color: var(--text-secondary);
+      text-align: center;
+      padding: 1rem 0;
+    }
+
+    .total-badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 500;
+      background: var(--bg-info);
+      color: var(--text-info);
+      border-radius: 999px;
+      padding: 2px 10px;
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .summary-pill {
+      background: var(--bg-secondary);
+      border-radius: var(--radius-md);
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .summary-pill .drink-name { font-size: 13px; color: var(--text-primary); }
+
+    .summary-pill .count {
+      font-size: 13px;
+      font-weight: 500;
+      background: var(--bg-info);
+      color: var(--text-info);
+      border-radius: 999px;
+      width: 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .footer-actions { display: flex; gap: 8px; }
+
+    .footer-actions button {
+      flex: 1;
+      padding: 8px;
+      font-size: 13px;
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+
+    .footer-actions button:hover { background: var(--bg-secondary); }
+    .clear-btn { color: var(--text-danger) !important; border-color: var(--border-danger) !important; }
+
+    .copied-msg {
+      font-size: 12px;
+      color: #3b6d11;
+      display: inline-block;
+      margin-left: 8px;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .copied-msg.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <div class="app-header">
+    <h1>☕ Office Kopi Order Tracker</h1>
+    <p>Add your order, then pass to the runner.</p>
+  </div>
+
+  <div class="app">
+
+    <div class="card">
+      <p class="section-title">Add your order</p>
+      <div class="form-group">
+        <label>Your name</label>
+        <input type="text" id="name-input" placeholder="e.g. Wei Ling" />
+      </div>
+      <div class="form-row">
+        <div>
+          <label>Base drink</label>
+          <select id="base-select">
+            <option value="Kopi">Kopi (coffee)</option>
+            <option value="Teh">Teh (tea)</option>
+            <option value="Milo">Milo</option>
+            <option value="Horlicks">Horlicks</option>
+          </select>
+        </div>
+        <div>
+          <label>Milk</label>
+          <select id="milk-select">
+            <option value="">Default (condensed)</option>
+            <option value="O">O — no milk, black</option>
+            <option value="C">C — evaporated milk</option>
+            <option value="Kosong">Kosong — no sugar, no milk</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row three">
+        <div>
+          <label>Sweetness</label>
+          <select id="sweet-select">
+            <option value="">Normal</option>
+            <option value="Siu Dai">Siu Dai — less sweet</option>
+            <option value="Gah Dai">Gah Dai — extra sweet</option>
+            <option value="Kosong">Kosong — no sugar</option>
+          </select>
+        </div>
+        <div>
+          <label>Temperature</label>
+          <select id="temp-select">
+            <option value="">Hot</option>
+            <option value="Peng">Peng — iced</option>
+          </select>
+        </div>
+        <div>
+          <label>Size</label>
+          <select id="size-select">
+            <option value="">Regular</option>
+            <option value="Di Lo">Di Lo — small</option>
+            <option value="Po">Po — large</option>
+          </select>
+        </div>
+      </div>
+      <button class="add-btn" onclick="addOrder()">Add to queue</button>
+    </div>
+
+    <div class="card">
+      <p class="section-title">
+        Order queue
+        <span class="total-badge" id="total-badge">0 orders</span>
+      </p>
+      <ul class="queue-list" id="queue-list">
+        <li class="empty-msg">No orders yet — be the first!</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <p class="section-title">Runner's summary <span class="copied-msg" id="copied-msg">Copied!</span></p>
+      <div class="summary-grid" id="summary-grid">
+        <p class="empty-msg" style="grid-column:1/-1;">Orders will appear here.</p>
+      </div>
+      <div class="footer-actions">
+        <button onclick="copySummary()">Copy for runner</button>
+        <button class="clear-btn" onclick="clearAll()">Clear all orders</button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    var orders = [];
+    var idCounter = 0;
+
+    function buildDrinkName() {
+      var base = document.getElementById('base-select').value;
+      var milk = document.getElementById('milk-select').value;
+      var sweet = document.getElementById('sweet-select').value;
+      var temp = document.getElementById('temp-select').value;
+      var size = document.getElementById('size-select').value;
+      var parts = [base];
+      if (milk) parts.push(milk);
+      var mods = [];
+      if (sweet && sweet !== 'Kosong') mods.push(sweet);
+      if (temp) mods.push(temp);
+      if (size) mods.push(size);
+      if (mods.length) parts = parts.concat(mods);
+      return parts.join(' ');
+    }
+
+    function addOrder() {
+      var name = document.getElementById('name-input').value.trim();
+      if (!name) { document.getElementById('name-input').focus(); return; }
+      var drink = buildDrinkName();
+      orders.push({ id: ++idCounter, name: name, drink: drink });
+      document.getElementById('name-input').value = '';
+      renderQueue();
+      renderSummary();
+    }
+
+    function removeOrder(id) {
+      orders = orders.filter(function(o) { return o.id !== id; });
+      renderQueue();
+      renderSummary();
+    }
+
+    function renderQueue() {
+      var list = document.getElementById('queue-list');
+      var badge = document.getElementById('total-badge');
+      badge.textContent = orders.length + (orders.length === 1 ? ' order' : ' orders');
+      if (orders.length === 0) {
+        list.innerHTML = '<li class="empty-msg">No orders yet — be the first!</li>';
+        return;
+      }
+      list.innerHTML = orders.map(function(o) {
+        return '<li class="queue-item">' +
+          '<div><div class="item-name">' + esc(o.name) + '</div>' +
+          '<div class="item-drink">' + esc(o.drink) + '</div></div>' +
+          '<button class="remove-btn" onclick="removeOrder(' + o.id + ')" title="Remove">&#x2715;</button>' +
+          '</li>';
+      }).join('');
+    }
+
+    function renderSummary() {
+      var grid = document.getElementById('summary-grid');
+      if (orders.length === 0) {
+        grid.innerHTML = '<p class="empty-msg" style="grid-column:1/-1;">Orders will appear here.</p>';
+        return;
+      }
+      var counts = {};
+      orders.forEach(function(o) { counts[o.drink] = (counts[o.drink] || 0) + 1; });
+      grid.innerHTML = Object.keys(counts).map(function(drink) {
+        return '<div class="summary-pill">' +
+          '<span class="drink-name">' + esc(drink) + '</span>' +
+          '<span class="count">' + counts[drink] + '</span>' +
+          '</div>';
+      }).join('');
+    }
+
+    function copySummary() {
+      if (orders.length === 0) return;
+      var counts = {};
+      orders.forEach(function(o) { counts[o.drink] = (counts[o.drink] || 0) + 1; });
+      var lines = ['Kopi run order (' + orders.length + ' orders):'];
+      Object.keys(counts).forEach(function(d) { lines.push('  ' + counts[d] + 'x ' + d); });
+      lines.push('');
+      lines.push('Names:');
+      orders.forEach(function(o) { lines.push('  ' + o.name + ' \u2014 ' + o.drink); });
+      navigator.clipboard.writeText(lines.join('\n'));
+      var msg = document.getElementById('copied-msg');
+      msg.classList.add('show');
+      setTimeout(function() { msg.classList.remove('show'); }, 2000);
+    }
+
+    function clearAll() {
+      if (orders.length === 0) return;
+      if (!confirm('Clear all ' + orders.length + ' orders?')) return;
+      orders = [];
+      renderQueue();
+      renderSummary();
+    }
+
+    function esc(s) {
+      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    document.getElementById('name-input').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') addOrder();
+    });
+  </script>
+
+</body>
+</html>
